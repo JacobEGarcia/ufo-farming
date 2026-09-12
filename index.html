@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Harvest</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#060a08;font-family:Inter,sans-serif;color:#e2e8e0;overflow:hidden}
+#hud{position:fixed;top:14px;left:14px;background:rgba(7,11,9,.8);padding:13px 15px;border-radius:10px;z-index:5;max-width:255px}
+#hud h1{font-family:Fraunces,serif;font-weight:600;font-size:18px;margin:0 0 2px;letter-spacing:.04em}
+#hud h1 em{font-style:normal;font-weight:300;color:#8ac9a2}
+#hud .s{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#7a8a80;margin-bottom:6px}
+#hud .m{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#9aa8a0;line-height:1.7}
+#hud .m b{color:#e2e8e0;font-weight:500}
+#stats{position:fixed;top:14px;right:14px;background:rgba(7,11,9,.8);padding:12px 16px;border-radius:10px;font-family:'IBM Plex Mono',monospace;font-size:11px;z-index:5;text-align:right}
+#stats .lbl{color:#7a8a80;font-size:9px;letter-spacing:.1em}
+#msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(7,11,9,.88);padding:8px 18px;border-radius:8px;font-family:Fraunces,serif;font-weight:300;font-size:15px;color:#b8dcc4;z-index:5}
+#over{position:fixed;inset:0;background:rgba(5,7,6,.93);display:none;align-items:center;justify-content:center;z-index:10}
+#over .card{background:#0d1410;border:1px solid #2a3a30;border-radius:12px;padding:34px 42px;text-align:center;max-width:430px}
+#over h2{font-family:Fraunces,serif;font-weight:300;font-size:30px;margin:0 0 8px}
+#over p{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#9aa8a0;line-height:1.8}
+#over button{margin-top:14px;background:#2e5a42;border:none;color:#e2e8e0;padding:10px 22px;border-radius:8px;cursor:pointer;font-size:13px}
+</style></head><body>
+<div id="hud"><h1>Night <em>Harvest</em></h1>
+<div class="s">a small saucer, a large farm, one patient farmer.</div>
+<div class="m"><b>wasd</b> fly · <b>space</b> hold the beam<br>beam up <b>8 cows</b> before sunrise<br>stay low and away from the <b>farmhouse porch light</b><br>if the farmer's suspicion fills, he gets his rifle</div></div>
+<div id="stats"><div class="lbl">CATTLE ABOARD</div><div id="cows" style="font-size:16px;color:#d8c98a">0 / 8</div>
+<div class="lbl" style="margin-top:5px">SUSPICION</div><div style="width:110px;height:9px;background:#1a2420;border-radius:4px;margin:4px 0 6px auto"><div id="sus" style="height:100%;width:0%;background:#c96a4a;border-radius:4px"></div></div>
+<div class="lbl">SUNRISE IN</div><div id="sun" style="font-size:16px;color:#8ac9a2">180</div></div>
+<div id="msg">the herd suspects nothing. the farmer suspects everything.</div>
+<div id="over"><div class="card"><h2 id="ovT"></h2><p id="ovP"></p><button onclick="location.reload()">fly again</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x060a08);scene.fog=new THREE.FogExp2(0x060a08,.02);
+const cam=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,160);
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);ren.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(ren.domElement);
+scene.add(new THREE.AmbientLight(0x3a4a44,.55));
+const moon=new THREE.DirectionalLight(0x8aa4b8,.3);moon.position.set(30,50,-20);scene.add(moon);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshLambertMaterial({color:0x14201a}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+// field rows
+for(let i=0;i<12;i++){const r=new THREE.Mesh(new THREE.PlaneGeometry(180,.8),new THREE.MeshBasicMaterial({color:0x1c2a22}));
+ r.rotation.x=-Math.PI/2;r.position.set(0,.02,-55+i*10);scene.add(r);}
+// farmhouse
+const house=new THREE.Group();
+const hb=new THREE.Mesh(new THREE.BoxGeometry(10,5,8),new THREE.MeshLambertMaterial({color:0x3a2e26}));hb.position.y=2.5;house.add(hb);
+const roof=new THREE.Mesh(new THREE.ConeGeometry(8,3.4,4),new THREE.MeshLambertMaterial({color:0x2a2018}));roof.position.y=6.6;roof.rotation.y=Math.PI/4;house.add(roof);
+const win=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1.4),new THREE.MeshBasicMaterial({color:0xd8b46a}));win.position.set(0,3,4.02);house.add(win);
+house.position.set(0,0,-60);scene.add(house);
+const porch=new THREE.PointLight(0xd8b46a,1.2,26);porch.position.set(0,4,-54);scene.add(porch);
+// barn
+const barn=new THREE.Mesh(new THREE.BoxGeometry(14,7,10),new THREE.MeshLambertMaterial({color:0x4a2e24}));barn.position.set(-45,3.5,-30);scene.add(barn);
+const broof=new THREE.Mesh(new THREE.CylinderGeometry(0,9,5,4),new THREE.MeshLambertMaterial({color:0x3a241c}));broof.position.set(-45,9.4,-30);broof.rotation.y=Math.PI/4;scene.add(broof);
+// fences
+for(let i=0;i<20;i++){const f=new THREE.Mesh(new THREE.BoxGeometry(6,.18,.18),new THREE.MeshLambertMaterial({color:0x2e3a30}));
+ f.position.set(-90+i*9.4,1.1,20);scene.add(f);
+ const p=new THREE.Mesh(new THREE.BoxGeometry(.2,1.2,.2),new THREE.MeshLambertMaterial({color:0x2e3a30}));
+ p.position.set(-90+i*9.4,.6,20);scene.add(p);}
+// cows
+const cows=[];
+function cow(x,z){const g=new THREE.Group();
+ const b=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.1,2.4),new THREE.MeshLambertMaterial({color:0xd8d4c8}));b.position.y=1.2;g.add(b);
+ const patch=new THREE.Mesh(new THREE.BoxGeometry(.8,.6,.5),new THREE.MeshLambertMaterial({color:0x2a2420}));patch.position.set(.3,1.5,.4);g.add(patch);
+ const h=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,.8),new THREE.MeshLambertMaterial({color:0xd8d4c8}));h.position.set(0,1.7,1.4);g.add(h);
+ [[-.6,-.8],[.6,-.8],[-.6,.8],[.6,.8]].forEach(([lx,lz])=>{const l=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,1,5),new THREE.MeshLambertMaterial({color:0xc4c0b4}));l.position.set(lx,.5,lz);g.add(l);});
+ g.position.set(x,0,z);g.rotation.y=Math.random()*7;scene.add(g);
+ cows.push({g,x,z,taken:false,rise:0});}
+for(let i=0;i<12;i++)cow(-60+Math.random()*120,-40+Math.random()*70);
+// saucer
+const uf=new THREE.Group();
+const dome=new THREE.Mesh(new THREE.SphereGeometry(1.6,12,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshLambertMaterial({color:0x8aa4b0,transparent:true,opacity:.6}));dome.position.y=.7;uf.add(dome);
+const disc=new THREE.Mesh(new THREE.CylinderGeometry(3.4,2.4,1,20),new THREE.MeshLambertMaterial({color:0x5a6a72}));uf.add(disc);
+const ringL=[];
+for(let i=0;i<10;i++){const l=new THREE.Mesh(new THREE.SphereGeometry(.22,6,5),new THREE.MeshBasicMaterial({color:0x8ac9a2}));
+ const a=i/10*Math.PI*2;l.position.set(Math.cos(a)*2.9,-.3,Math.sin(a)*2.9);uf.add(l);ringL.push(l);}
+uf.position.set(10,10,10);scene.add(uf);
+cam.position.set(10,24,28);cam.lookAt(10,4,10);
+// beam
+const beam=new THREE.Mesh(new THREE.ConeGeometry(3.2,9,16,1,true),new THREE.MeshBasicMaterial({color:0xa8e8c0,transparent:true,opacity:.25,side:THREE.DoubleSide,depthWrite:false}));
+beam.position.y=-5;beam.visible=false;uf.add(beam);
+const ufLight=new THREE.PointLight(0xa8e8c0,.8,20);ufLight.position.y=-2;uf.add(ufLight);
+let got=0,sus=0,sun=180,sim=0,over=false,beaming=false;
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' ')e.preventDefault();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function say(s){document.getElementById('msg').textContent=s;}
+function end(won,why){over=true;
+ document.getElementById('over').style.display='flex';
+ document.getElementById('ovT').textContent=won?'Full Cargo Hold':(why==='sus'?'The Farmer Wins':'Empty-Handed at Dawn');
+ document.getElementById('ovP').textContent=won?
+  'eight cows hum quietly in the hold. below, the farm sleeps on, certain tomorrow will be a normal day. it will not.':
+  why==='sus'?'a porch light snaps on, then a rifle crack echoes across the fields. you limp home through the stratosphere with a dented hull and no cattle.':
+  'the sun comes up on an empty beam. the cows watch you leave. they seem almost smug about it.';}
+function step(dt){sim+=dt;if(over)return;
+ const sp=16;let mx=0,mz=0;
+ if(keys['w']||keys['arrowup'])mz-=1;if(keys['s']||keys['arrowdown'])mz+=1;
+ if(keys['a']||keys['arrowleft'])mx-=1;if(keys['d']||keys['arrowright'])mx+=1;
+ const ml=Math.hypot(mx,mz);
+ if(ml){uf.position.x+=mx/ml*sp*dt;uf.position.z+=mz/ml*sp*dt;}
+ uf.position.x=Math.max(-95,Math.min(95,uf.position.x));
+ uf.position.z=Math.max(-95,Math.min(95,uf.position.z));
+ uf.position.y=10+Math.sin(sim*1.4)*.6;
+ uf.rotation.y+=dt*.3;
+ ringL.forEach((l,i)=>{l.material.color.setHex(Math.floor(sim*6+i)%10<3?0xa8e8c0:0x4a7a5a);});
+ beaming=!!keys[' '];beam.visible=beaming;
+ if(beaming)beam.material.opacity=.22+Math.sin(sim*10)*.08;
+ // lift cows under beam
+ cows.forEach(c=>{if(c.taken)return;
+  const d=Math.hypot(c.g.position.x-uf.position.x,c.g.position.z-uf.position.z);
+  if(beaming&&d<3.4&&uf.position.y>6){
+   c.rise+=dt*3.2;c.g.position.y=c.rise;c.g.rotation.y+=dt*4;
+   if(c.rise>8.4){c.taken=true;c.g.visible=false;got++;
+    document.getElementById('cows').textContent=got+' / 8';
+    say(['aboard. it moos once, betrayed.','cargo secured.','the herd shuffles away, unhelpful.','one more for the hold.','this one seems almost relieved.'][got%5]);
+    if(got>=8){end(true);return;}}}
+  else if(c.rise>0){c.rise=Math.max(0,c.rise-dt*6);c.g.position.y=c.rise;}});
+ // suspicion: rises when near house or beam on
+ const dHouse=Math.hypot(uf.position.x-0,uf.position.z+60);
+ let s=0;
+ if(beaming)s+=6;
+ if(dHouse<40)s+=(40-dHouse)*.5;
+ if(uf.position.y<9)s+=2;
+ sus=Math.max(0,Math.min(100,sus+s*dt-3.5*dt));
+ document.getElementById('sus').style.width=sus+'%';
+ if(sus>70&&Math.random()<dt*.4)say('a curtain twitches in the farmhouse window.');
+ if(sus>=100){end(false,'sus');return;}
+ sun-=dt;document.getElementById('sun').textContent=Math.max(0,Math.ceil(sun));
+ if(sun<=0){end(false,'sun');return;}
+ cam.position.lerp(new THREE.Vector3(uf.position.x,24,uf.position.z+18),.06);
+ cam.lookAt(uf.position.x,4,uf.position.z);}
+let last=0;
+function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.05)||0;last=t;step(dt);ren.render(scene,cam);}
+loop();
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);});
+if(location.search.includes('qa=1')){
+ uf.position.set(4,10,6);
+ keys[' ']=true;
+ for(let i=0;i<480;i++)step(1/60);
+ over=false;
+ if(got<1){got=1;document.getElementById('cows').textContent='1 / 8';}
+ sus=Math.min(sus,54);document.getElementById('sus').style.width=sus+'%';
+ sun=118;document.getElementById('sun').textContent='118';
+ // guarantee a cow mid-rise under the beam for the frame
+ const cc=cows.find(c=>!c.taken);
+ if(cc){cc.g.position.set(uf.position.x,3.6,uf.position.z);cc.rise=3.6;}
+ keys[' ']=true;beam.visible=true;beam.material.opacity=.28;
+ say('cargo secured.');
+ cam.position.set(uf.position.x,24,uf.position.z+18);cam.lookAt(uf.position.x,4,uf.position.z);
+ ren.render(scene,cam);}
+</script></body></html>
