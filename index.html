@@ -17,6 +17,25 @@ body{margin:0;background:#060a08;font-family:Inter,sans-serif;color:#e2e8e0;over
 #over h2{font-family:Fraunces,serif;font-weight:300;font-size:30px;margin:0 0 8px}
 #over p{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#9aa8a0;line-height:1.8}
 #over button{margin-top:14px;background:#2e5a42;border:none;color:#e2e8e0;padding:10px 22px;border-radius:8px;cursor:pointer;font-size:13px}
+</style><style id="hand">
+#hud,#stats,#msg,#over .card{background:#eee3c8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .12 0 0 0 .13 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");color:#231b10;border-radius:2px;box-shadow:0 12px 22px -10px #000;font-family:"Courier Prime",monospace}
+#hud{transform:rotate(-.6deg)}#hud h1,#over h2,#msg{font-family:"Gochi Hand",serif;font-weight:400;letter-spacing:.01em}#hud h1{font-size:24px}#hud h1 em,#over h2{color:#2e6b47}
+#hud .s,#hud .m,#over p,#stats,#stats .lbl{font-family:"Courier Prime",monospace;color:#4d402c}#hud .s{font-size:11px}#hud .m{font-size:12px}#hud .m b{color:#231b10}
+#stats>div:not(.lbl){color:#2e6b47!important;font-weight:700}#stats .lbl{font-size:10px;letter-spacing:.04em}#msg{font-size:17px;color:#231b10;width:max-content;max-width:86vw;text-align:center}
+#over button{background:#2e6b47;border-radius:3px;color:#fbf3df;font:700 14px "Courier Prime",monospace;box-shadow:0 4px 0 #1a120a}
+body>canvas{filter:brightness(1.4) contrast(1.02)}
+#pad,#how{display:none}
+@media(pointer:coarse){
+#pad{display:flex;position:fixed;left:14px;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));justify-content:space-between;align-items:flex-end;z-index:6;pointer-events:none;user-select:none;-webkit-user-select:none}
+#pad button{pointer-events:auto;touch-action:none;width:54px;height:54px;border-radius:50%;border:2px solid #1a120a;background:#eee3c8;color:#231b10;font:700 17px "Courier Prime",monospace;box-shadow:0 5px 0 #1a120a;-webkit-tap-highlight-color:transparent;padding:0}
+#pad button.on{transform:translateY(4px);box-shadow:0 1px 0 #1a120a}
+.cross{display:grid;grid-template:"  . u ." 52px "l . r" 52px ". dn ." 52px/52px 52px 52px}.cross .u{grid-area:u}.cross .l{grid-area:l}.cross .r{grid-area:r}.cross .dn{grid-area:dn}
+.acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;max-width:130px}#pad .acts .big{width:84px;height:84px;background:#2e6b47;color:#fbf3df;font-size:16px}
+#how{display:block;position:fixed;left:12px;top:96px;z-index:7;font:13px "Courier Prime",monospace;background:#eee3c8;color:#231b10;border:0;border-radius:2px;padding:7px 11px}
+#hud{right:auto;max-width:56vw;padding:10px 12px}#hud .s,#hud .m{display:none}#hud h1{font-size:20px;margin:0}
+body.help #hud{max-width:none;right:12px;z-index:8}body.help #hud .s,body.help #hud .m{display:block}body.help #how{top:auto;bottom:230px;z-index:9}
+#stats{padding:9px 11px}#msg{bottom:202px;font-size:15px;padding:7px 12px}#over{padding:14px}
+}
 </style></head><body>
 <div id="hud"><h1>Night <em>Harvest</em></h1>
 <div class="s">a small saucer, a large farm, one patient farmer.</div>
@@ -141,4 +160,8 @@ if(location.search.includes('qa=1')){
  say('cargo secured.');
  cam.position.set(uf.position.x,24,uf.position.z+18);cam.lookAt(uf.position.x,4,uf.position.z);
  ren.render(scene,cam);}
-</script></body></html>
+</script><div id="pad"><div class="cross"><button class="u" data-k="w" aria-label="▲">▲</button><button class="l" data-k="a" aria-label="◀">◀</button><button class="r" data-k="d" aria-label="▶">▶</button><button class="dn" data-k="s" aria-label="▼">▼</button></div><div class="acts"><button class="big" data-k=" " aria-label="beam">beam</button></div></div><button id="how" type="button">how to play</button><script>for(const b of document.querySelectorAll('#pad button')){const k=b.dataset.k,f=t=>dispatchEvent(new KeyboardEvent(t,{key:k}));
+b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('on');f('keydown')});for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,()=>{if(b.classList.contains('on')){b.classList.remove('on');f('keyup')}});
+b.addEventListener('contextmenu',e=>e.preventDefault());for(const t of['mousedown','touchstart'])b.addEventListener(t,e=>e.stopPropagation(),{passive:true})}
+document.getElementById('how').onclick=e=>{document.body.classList.toggle('help');e.target.textContent=document.body.classList.contains('help')?'close':'how to play'};
+(function(){const base=cam.fov;function fit(){const a=innerWidth/innerHeight;cam.fov=a<1?Math.min(95,2*Math.atan(Math.tan(base*Math.PI/360)*Math.max(1,1.05/a))*180/Math.PI):base;cam.aspect=a;cam.updateProjectionMatrix()}addEventListener('resize',fit);fit()})();</script></body></html>
